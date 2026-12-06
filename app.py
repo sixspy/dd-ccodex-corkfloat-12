@@ -15,6 +15,7 @@ from backend import (
     blank_flow,
     cork_ref,
     density_stub,
+    float_sample_flow,
     float_seal_flow,
     identity,
     mutex,
@@ -24,6 +25,7 @@ from backend import (
     stack_flow,
     steam_flow,
     store,
+    tray_bind_flow,
 )
 from backend.db import bootstrap
 from backend.rules import RuleError
@@ -480,6 +482,187 @@ def api_search(q: str, authorization: str | None = Header(None), x_token: str | 
 def api_yard(authorization: str | None = Header(None), x_token: str | None = Header(None)):
     _user(authorization, x_token)
     return {"ok": True, "items": reports_svc.yard_summary(conn())}
+
+
+class TrayRegister(BaseModel):
+    tray_code: str
+    blank_id: int
+    note: str = ""
+
+
+@app.post("/api/trays")
+def api_tray_register(
+    body: TrayRegister,
+    authorization: str | None = Header(None),
+    x_token: str | None = Header(None),
+):
+    u = _user(authorization, x_token, write=True)
+    return {"ok": True, "item": tray_bind_flow.register_tray(
+        conn(), tray_code=body.tray_code, blank_id=body.blank_id, operator=u["username"], note=body.note
+    )}
+
+
+@app.get("/api/trays")
+def api_trays(authorization: str | None = Header(None), x_token: str | None = Header(None)):
+    _user(authorization, x_token)
+    return {"ok": True, "items": tray_bind_flow.list_trays(conn())}
+
+
+class LotRegister(BaseModel):
+    lot_code: str
+    blank_id: int
+
+
+@app.post("/api/float/lots")
+def api_lot_register(
+    body: LotRegister,
+    authorization: str | None = Header(None),
+    x_token: str | None = Header(None),
+):
+    u = _user(authorization, x_token, write=True)
+    return {"ok": True, "item": tray_bind_flow.register_lot(
+        conn(), lot_code=body.lot_code, blank_id=body.blank_id, operator=u["username"]
+    )}
+
+
+@app.get("/api/float/lots")
+def api_lots(authorization: str | None = Header(None), x_token: str | None = Header(None)):
+    _user(authorization, x_token)
+    return {"ok": True, "items": tray_bind_flow.list_lots(conn())}
+
+
+class BindBody(BaseModel):
+    lot_id: int
+    tray_id: int
+    note: str = ""
+
+
+@app.post("/api/tray-bindings")
+def api_bind_tray(
+    body: BindBody,
+    authorization: str | None = Header(None),
+    x_token: str | None = Header(None),
+):
+    u = _user(authorization, x_token, write=True)
+    return {"ok": True, "item": tray_bind_flow.bind_tray(
+        conn(), lot_id=body.lot_id, tray_id=body.tray_id, operator=u["username"], note=body.note
+    )}
+
+
+@app.post("/api/tray-bindings/{binding_id}/confirm")
+def api_confirm_rebind(
+    binding_id: int,
+    authorization: str | None = Header(None),
+    x_token: str | None = Header(None),
+):
+    u = _user(authorization, x_token, write=True)
+    return {"ok": True, "item": tray_bind_flow.confirm_rebind(conn(), binding_id, operator=u["username"])}
+
+
+@app.get("/api/tray-bindings")
+def api_bindings(authorization: str | None = Header(None), x_token: str | None = Header(None)):
+    _user(authorization, x_token)
+    return {"ok": True, "items": tray_bind_flow.list_bindings(conn())}
+
+
+@app.get("/api/float/page")
+def api_float_page(authorization: str | None = Header(None), x_token: str | None = Header(None)):
+    _user(authorization, x_token)
+    return {"ok": True, "items": tray_bind_flow.float_page(conn())}
+
+
+class SampleOpen(BaseModel):
+    sample_code: str
+    lot_id: int
+    tray_id: int
+    measured_rd: float = 0.0
+    note: str = ""
+
+
+@app.post("/api/float/samples")
+def api_open_sample(
+    body: SampleOpen,
+    authorization: str | None = Header(None),
+    x_token: str | None = Header(None),
+):
+    u = _user(authorization, x_token, write=True)
+    return {"ok": True, "item": float_sample_flow.open_sample(
+        conn(),
+        sample_code=body.sample_code,
+        lot_id=body.lot_id,
+        tray_id=body.tray_id,
+        operator=u["username"],
+        measured_rd=body.measured_rd,
+        note=body.note,
+    )}
+
+
+class SampleSource(BaseModel):
+    tray_id: int
+
+
+@app.post("/api/float/samples/{sample_id}/source")
+def api_sample_source(
+    sample_id: int,
+    body: SampleSource,
+    authorization: str | None = Header(None),
+    x_token: str | None = Header(None),
+):
+    u = _user(authorization, x_token, write=True)
+    return {"ok": True, "item": float_sample_flow.update_sample_source(
+        conn(), sample_id, body.tray_id, operator=u["username"]
+    )}
+
+
+@app.post("/api/float/samples/{sample_id}/formal")
+def api_sample_formal(
+    sample_id: int,
+    authorization: str | None = Header(None),
+    x_token: str | None = Header(None),
+):
+    u = _user(authorization, x_token, write=True)
+    return {"ok": True, "item": float_sample_flow.promote_sample(conn(), sample_id, operator=u["username"])}
+
+
+@app.get("/api/float/samples")
+def api_samples(
+    lot_id: int | None = None,
+    authorization: str | None = Header(None),
+    x_token: str | None = Header(None),
+):
+    _user(authorization, x_token)
+    return {
+        "ok": True,
+        "items": float_sample_flow.list_samples(conn(), lot_id),
+        "violations": float_sample_flow.integrity_violations(conn()),
+    }
+
+
+class ConclusionBody(BaseModel):
+    lot_id: int
+    text: str
+
+
+@app.get("/api/float/conclusion-gate")
+def api_conclusion_gate(
+    lot_id: int,
+    authorization: str | None = Header(None),
+    x_token: str | None = Header(None),
+):
+    _user(authorization, x_token)
+    return {"ok": True, "data": float_sample_flow.conclusion_publishable(conn(), lot_id)}
+
+
+@app.post("/api/float/conclusions")
+def api_conclusion(
+    body: ConclusionBody,
+    authorization: str | None = Header(None),
+    x_token: str | None = Header(None),
+):
+    u = _user(authorization, x_token, write=True)
+    return {"ok": True, "item": float_sample_flow.issue_conclusion(
+        conn(), lot_id=body.lot_id, text=body.text, operator=u["username"]
+    )}
 
 
 @app.get("/")

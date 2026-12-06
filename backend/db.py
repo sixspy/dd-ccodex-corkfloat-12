@@ -156,6 +156,62 @@ CREATE TABLE IF NOT EXISTS flow_locks (
   since TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS cork_trays (
+  id INTEGER PRIMARY KEY,
+  tray_code TEXT NOT NULL UNIQUE,
+  blank_id INTEGER NOT NULL REFERENCES cork_blanks(id),
+  status TEXT NOT NULL DEFAULT '空托',
+  note TEXT DEFAULT '',
+  created_at TEXT NOT NULL,
+  operator TEXT DEFAULT ''
+);
+
+CREATE TABLE IF NOT EXISTS float_lots (
+  id INTEGER PRIMARY KEY,
+  lot_code TEXT NOT NULL UNIQUE,
+  blank_id INTEGER NOT NULL REFERENCES cork_blanks(id),
+  status TEXT NOT NULL DEFAULT '待绑托',
+  created_at TEXT NOT NULL,
+  operator TEXT DEFAULT ''
+);
+
+CREATE TABLE IF NOT EXISTS tray_bindings (
+  id INTEGER PRIMARY KEY,
+  lot_id INTEGER NOT NULL REFERENCES float_lots(id),
+  tray_id INTEGER NOT NULL REFERENCES cork_trays(id),
+  lot_blank_id INTEGER NOT NULL REFERENCES cork_blanks(id),
+  tray_blank_id INTEGER NOT NULL REFERENCES cork_blanks(id),
+  relation_valid INTEGER NOT NULL DEFAULT 0,
+  state TEXT NOT NULL DEFAULT '纠绑暂存',
+  confirmed_at TEXT DEFAULT '',
+  created_at TEXT NOT NULL,
+  operator TEXT DEFAULT ''
+);
+
+CREATE TABLE IF NOT EXISTS float_samples (
+  id INTEGER PRIMARY KEY,
+  sample_code TEXT NOT NULL UNIQUE,
+  lot_id INTEGER NOT NULL REFERENCES float_lots(id),
+  tray_id INTEGER NOT NULL REFERENCES cork_trays(id),
+  lot_blank_id INTEGER NOT NULL REFERENCES cork_blanks(id),
+  tray_blank_id INTEGER NOT NULL REFERENCES cork_blanks(id),
+  mode TEXT NOT NULL DEFAULT '暂存',
+  source_locked INTEGER NOT NULL DEFAULT 0,
+  measured_rd REAL NOT NULL DEFAULT 0,
+  note TEXT DEFAULT '',
+  created_at TEXT NOT NULL,
+  promoted_at TEXT DEFAULT '',
+  operator TEXT DEFAULT ''
+);
+
+CREATE TABLE IF NOT EXISTS float_conclusions (
+  id INTEGER PRIMARY KEY,
+  lot_id INTEGER NOT NULL REFERENCES float_lots(id),
+  text TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  operator TEXT DEFAULT ''
+);
+
 CREATE TABLE IF NOT EXISTS policy_audit (
   id INTEGER PRIMARY KEY,
   actor TEXT NOT NULL,

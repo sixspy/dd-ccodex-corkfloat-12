@@ -71,6 +71,8 @@ createApp({
       <p class="sub">{{user.display_name}} · {{user.role}}</p>
       <button class="nav-btn" :class="{active: tab==='dash'}" @click="setTab('dash')">总览</button>
       <button class="nav-btn" :class="{active: tab==='blank'}" @click="setTab('blank')">冲坯登记</button>
+      <button class="nav-btn" :class="{active: tab==='tray'}" @click="setTab('tray')">批次绑托</button>
+      <button class="nav-btn" :class="{active: tab==='floatpage'}" @click="setTab('floatpage')">浮选页取样</button>
       <button class="nav-btn" :class="{active: tab==='float'}" @click="setTab('float')">浮选封存</button>
       <button class="nav-btn" :class="{active: tab==='aperture'}" @click="setTab('aperture')">孔径检选</button>
       <button class="nav-btn" :class="{active: tab==='steam'}" @click="setTab('steam')">蒸煮消毒</button>
@@ -86,10 +88,14 @@ createApp({
         <div class="stat"><span>已封存</span><strong>{{dash.float_sealed}}</strong></div>
         <div class="stat"><span>正式检选</span><strong>{{dash.formal_picks}}</strong></div>
         <div class="stat"><span>在垛粒</span><strong>{{dash.grains_in_yard}}</strong></div>
+        <div class="stat"><span>待确认纠绑</span><strong :style="{color: dash.pending_rebind ? '#a33' : '#1f6b5c'}">{{dash.pending_rebind}}</strong></div>
+        <div class="stat"><span>错源正式取样</span><strong :style="{color: dash.wrong_source_formal ? '#a33' : '#1f6b5c'}">{{dash.wrong_source_formal}}</strong></div>
         <p style="margin-top:.8rem;font-size:.88rem;line-height:1.55;color:#3d4f45">{{dash.blurb}}</p>
         <p style="margin-top:.5rem;font-size:.85rem;color:#5a6b60">主链：冲坯 → 浮选封存 → 孔径检选 → 蒸煮消毒 → 成品垛位 → 出库扣粒</p>
       </div>
       <ViewBlankDesk v-if="tab==='blank'" :can-write="canWrite" />
+      <ViewTrayBind v-if="tab==='tray'" :can-write="canWrite" />
+      <ViewFloatSample v-if="tab==='floatpage'" :can-write="canWrite" />
       <ViewFloatSeal v-if="tab==='float'" :can-write="canWrite" />
       <ViewApertureDesk v-if="tab==='aperture'" :can-write="canWrite" />
       <ViewSteamDesk v-if="tab==='steam'" :can-write="canWrite" />
@@ -101,6 +107,8 @@ createApp({
   `,
 })
   .component("ViewBlankDesk", ViewBlankDesk)
+  .component("ViewTrayBind", ViewTrayBind)
+  .component("ViewFloatSample", ViewFloatSample)
   .component("ViewFloatSeal", ViewFloatSeal)
   .component("ViewApertureDesk", ViewApertureDesk)
   .component("ViewSteamDesk", ViewSteamDesk)

@@ -24,6 +24,12 @@ def dashboard(conn: sqlite3.Connection) -> dict[str, Any]:
     open_float = conn.execute(
         "SELECT COUNT(*) AS c FROM float_runs WHERE status='浮选中'"
     ).fetchone()["c"]
+    pending_rebind = conn.execute(
+        "SELECT COUNT(*) AS c FROM tray_bindings WHERE state='纠绑暂存'"
+    ).fetchone()["c"]
+    wrong_source_formal = conn.execute(
+        "SELECT COUNT(*) AS c FROM float_samples WHERE mode='正式' AND lot_blank_id <> tray_blank_id"
+    ).fetchone()["c"]
     return {
         "blanks": blanks,
         "float_sealed": sealed,
@@ -31,6 +37,8 @@ def dashboard(conn: sqlite3.Connection) -> dict[str, Any]:
         "stacks": stacks,
         "grains_in_yard": grains_left,
         "open_float_runs": open_float,
+        "pending_rebind": pending_rebind,
+        "wrong_source_formal": wrong_source_formal,
         "stages": PROCESS_STAGES,
         "blurb": DOMAIN_BLURB.strip(),
     }

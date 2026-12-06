@@ -14,6 +14,19 @@ from backend.rules import (
 )
 
 
+def require_operator(conn: sqlite3.Connection, operator: str) -> dict[str, Any]:
+    """按操作员名核角色；未知用户或空名一律拒绝写入。"""
+    name = (operator or "").strip()
+    if not name:
+        raise PermissionError("缺操作员")
+    row = conn.execute("SELECT username, role FROM users WHERE username=?", (name,)).fetchone()
+    if not row:
+        raise PermissionError("操作员不存在")
+    if row["role"] not in ("corker", "admin"):
+        raise PermissionError("只读账号禁止写入")
+    return {"username": name, "role": row["role"]}
+
+
 def blank_row(conn: sqlite3.Connection, blank_id: int) -> dict[str, Any] | None:
     r = conn.execute("SELECT * FROM cork_blanks WHERE id=?", (blank_id,)).fetchone()
     return dict(r) if r else None
